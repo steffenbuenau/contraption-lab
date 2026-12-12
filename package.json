@@ -1,0 +1,19 @@
+{
+  "name": "incredible-contraption-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A modern browser reimagining of The Incredible Machine with Rube Goldberg contraptions, physics puzzles, and a freebuild sandbox.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test:levels": "node scripts/verify-levels.mjs"
+  },
+  "dependencies": {
+    "matter-js": "^0.20.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

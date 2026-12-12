@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contraption Lab — The Incredible Machine Reimagined</title>
+    <meta
+      name="description"
+      content="Build wildly clever Rube Goldberg contraptions in your browser! Solve 12 physics puzzles or invent your own machines with portals, rockets, cannons, magnets, and anti-gravity pads."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233B281B'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23E4AD3B' stroke='%23FAF2DE' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23C94A38'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app" class="workshop-shell">
+      <!-- Top Walnut Workbench Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand">
+            <span class="brand-gear" aria-hidden="true">⚙</span>
+            <div class="brand-text">
+              <h1 class="brand-title">Contraption Lab</h1>
+            </div>
+          </div>
+
+          <div class="mode-toggle" role="tablist" aria-label="Game Mode">
+            <button id="btn-mode-campaign" class="mode-btn active" role="tab" aria-selected="true">
+              Campaign
+            </button>
+            <button id="btn-mode-sandbox" class="mode-btn" role="tab" aria-selected="false">
+              Sandbox
+            </button>
+          </div>
+
+          <button id="btn-level-select" class="brass-pill" title="Browse all 12 puzzles">
+            <span id="level-pill-label">Level 1 · First Roll</span>
+            <span class="caret">▾</span>
+          </button>
+        </div>
+
+        <div class="topbar-center">
+          <button id="btn-play-toggle" class="play-btn" title="Run / Stop contraption (Space)">
+            <span id="play-icon" class="play-icon">▶</span>
+            <span id="play-label">RUN MACHINE</span>
+          </button>
+
+          <button id="btn-speed" class="tool-btn" title="Simulation speed (0.5x / 1x / 2x)">
+            1×
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btn-undo" class="tool-btn" title="Undo (Ctrl+Z)">↶</button>
+          <button id="btn-redo" class="tool-btn" title="Redo (Ctrl+Y)">↷</button>
+          <button id="btn-hint" class="tool-btn" title="Toggle Hint & Blueprint Ghost">💡 Hint</button>
+          <button id="btn-trails" class="tool-btn active" title="Toggle physics motion trails">Arcs</button>
+          <button id="btn-mute" class="tool-btn" title="Toggle workshop sound effects">🔊</button>
+        </div>
+      </header>
+
+      <!-- Main Drafting Table + Right Parts Drawer -->
+      <main class="workspace-main">
+        <section class="stage-column">
+          <!-- Slim Goal & Status Ribbon -->
+          <div class="goal-ribbon">
+            <div class="goal-left">
+              <span id="mode-badge" class="status-tag edit">BUILD</span>
+              <span id="goal-text" class="goal-description">
+                Drop the Basketball into the Goal Basket
+              </span>
+            </div>
+            <div class="goal-right">
+              <div id="star-hud" class="star-hud" title="Bonus Golden Stars">
+                <span class="star-icon">★</span>
+                <span id="star-count">0 / 3</span>
+              </div>
+              <span id="timer-readout" class="timer-readout">0.0s</span>
+            </div>
+          </div>
+
+          <!-- Framed Drafting Canvas -->
+          <div class="board-frame">
+            <canvas id="workshop-canvas" width="1000" height="620" aria-label="Contraption Workbench"></canvas>
+
+            <!-- Floating Hint Note (when toggled in Campaign) -->
+            <div id="hint-banner" class="hint-banner hidden" role="status">
+              <div class="hint-banner-text">
+                <strong>Inventor's Note:</strong> <span id="hint-message"></span>
+              </div>
+              <div class="hint-banner-actions">
+                <button id="btn-toggle-blueprint" class="mini-brass-btn">Show Blueprint</button>
+                <button id="btn-close-hint" class="mini-close-btn" aria-label="Dismiss hint">✕</button>
+              </div>
+            </div>
+
+            <!-- Floating Selected-Part Controls -->
+            <div id="part-controls" class="part-controls hidden">
+              <span id="selected-part-name" class="selected-part-name">Wood Ramp</span>
+              <button id="btn-rot-left" class="ctrl-btn" title="Rotate Left (Q)">↺ -15°</button>
+              <button id="btn-rot-right" class="ctrl-btn" title="Rotate Right (E)">↻ +15°</button>
+              <button id="btn-flip" class="ctrl-btn" title="Flip Direction (F)">⇄ Flip</button>
+              <button id="btn-channel" class="ctrl-btn hidden" title="Cycle electrical wire channel">⚡ Ch: —</button>
+              <button id="btn-delete" class="ctrl-btn danger" title="Remove part (Delete)">🗑</button>
+            </div>
+
+            <!-- Victory Celebration Overlay -->
+            <div id="victory-overlay" class="overlay-backdrop hidden" role="dialog" aria-modal="true">
+              <div class="parchment-modal victory-modal">
+                <div class="victory-eyebrow">CONTRAPTION COMPLETE</div>
+                <h2 id="victory-title" class="modal-heading">First Roll Solved!</h2>
+                <div id="victory-stars" class="victory-stars" aria-label="Stars earned">★★★</div>
+                <div class="victory-metrics">
+                  <div class="metric-box">
+                    <span class="metric-label">Run Time</span>
+                    <strong id="victory-time">2.4s</strong>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-label">Parts Used</span>
+                    <strong id="victory-parts">2 / 2 Par</strong>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-label">Bonus Stars</span>
+                    <strong id="victory-star-text">3 / 3</strong>
+                  </div>
+                </div>
+                <div class="modal-actions">
+                  <button id="btn-victory-replay" class="secondary-btn">Tinker Again</button>
+                  <button id="btn-victory-next" class="primary-btn">Next Puzzle →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Keyboard Shortcuts Footer -->
+          <div class="shortcut-strip">
+            <span><kbd>Drag</kbd> place &amp; move</span>
+            <span><kbd>Q</kbd>/<kbd>E</kbd> or <kbd>Wheel</kbd> rotate</span>
+            <span><kbd>F</kbd> flip</span>
+            <span><kbd>Del</kbd> remove</span>
+            <span><kbd>Space</kbd> run / reset</span>
+          </div>
+        </section>
+
+        <!-- Right Side Wooden Parts Drawer -->
+        <aside class="parts-drawer" aria-label="Workshop Parts Bin">
+          <div class="drawer-header">
+            <h2 id="drawer-title" class="drawer-title">Parts Bin</h2>
+            <button id="btn-clear-parts" class="text-link-btn" title="Return all placed parts to bin">
+              Reset Parts
+            </button>
+          </div>
+
+          <!-- Sandbox Category Tabs & Presets (hidden in Campaign mode) -->
+          <div id="sandbox-controls" class="sandbox-controls hidden">
+            <div class="preset-row">
+              <label for="preset-select" class="preset-label">Showcase Machines</label>
+              <select id="preset-select" class="preset-select">
+                <option value="">Load a demo contraption…</option>
+              </select>
+            </div>
+            <div class="sandbox-action-row">
+              <button id="btn-share-machine" class="mini-brass-btn full-w">🔗 Share Contraption Link</button>
+            </div>
+            <div id="category-tabs" class="category-tabs" role="tablist"></div>
+          </div>
+
+          <!-- Parts List -->
+          <div id="parts-list" class="parts-list"></div>
+
+          <!-- Inspector Footer showing hovered/selected part description -->
+          <div id="part-inspector" class="part-inspector">
+            <div id="inspector-name" class="inspector-name">Click or drag any part</div>
+            <p id="inspector-desc" class="inspector-desc">
+              Place parts onto the drafting board, rotate them with the brass knob or mouse wheel, then hit RUN MACHINE!
+            </p>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Level Selector Modal -->
+    <div id="level-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="parchment-modal level-modal">
+        <div class="modal-header-row">
+          <div>
+            <h2 id="level-modal-title" class="modal-heading">Inventor's Campaign</h2>
+            <p class="modal-subtitle">12 handcrafted Rube Goldberg puzzles across 3 workshop chapters</p>
+          </div>
+          <div class="modal-progress-badge" id="campaign-progress-badge">0 / 12 Solved</div>
+          <button id="btn-close-levels" class="mini-close-btn" aria-label="Close level selector">✕</button>
+        </div>
+        <div id="level-chapters-grid" class="chapters-container"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
